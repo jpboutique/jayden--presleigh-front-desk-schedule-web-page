@@ -121,7 +121,8 @@ h1{margin:2px 0 0;font:600 clamp(38px,5vw,52px)/1.05 var(--serif);color:#FAF8F5}
 .avd.hrs{background:light-dark(#DFDACF,#3a332e);border-color:light-dark(#DFDACF,#3a332e)}
 .avd.no{background:repeating-linear-gradient(135deg,transparent 0 6px,rgb(77 64 58/.12) 6px 7px);border-style:dashed;color:var(--mute)}
 .avr .unset{grid-column:span 7;align-self:center;color:var(--mute);font:italic 600 17px var(--serif)}
-.avr>.ib{align-self:center;color:var(--ink)}
+.avb{align-self:center;display:flex;gap:6px;justify-content:flex-end}.avb .ib{color:var(--ink)}
+.avadd{margin-top:10px;max-width:420px}
 .avrows{display:grid;gap:8px}
 .avrow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 10px;align-items:center}
 .avrow .times{grid-column:2}
@@ -129,7 +130,7 @@ h1{margin:2px 0 0;font:600 clamp(38px,5vw,52px)/1.05 var(--serif);color:#FAF8F5}
 .seg2.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .avrows .seg2 input:checked+span{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
 .avline{margin:0;font-size:15px;color:var(--mute)}.avline b{color:var(--ink)}
-@media(max-width:640px){.avr{grid-template-columns:repeat(4,minmax(0,1fr))}.avn{grid-column:1/4}.avr>.ib{grid-column:4;grid-row:1}.avr .unset{grid-column:1/-1}.avrow{grid-template-columns:minmax(0,1fr)}.avrow .times{grid-column:1}}
+@media(max-width:640px){.avr{grid-template-columns:repeat(4,minmax(0,1fr))}.avn{grid-column:1/3}.avb{grid-column:3/5;grid-row:1}.avr .unset{grid-column:1/-1}.avrow{grid-template-columns:minmax(0,1fr)}.avrow .times{grid-column:1}}
 
 /* side panel: a tear-off day page */
 .panel{min-width:0}
@@ -324,9 +325,10 @@ h1{font-size:38px}
   </section>
 
   <section id="av" class="sheet to ed" hidden aria-labelledby="avH">
-   <h2 id="avH" class="avh">Availability</h2>
-   <p class="qh">Each person's usual week. Only you can see this. The shift form warns you when a shift falls outside it.</p>
+   <h2 id="avH" class="avh">Staff &amp; availability</h2>
+   <p class="qh">Add or remove people, and set each person's usual week. Only you can see this section. The shift form warns you when a shift falls outside someone's usual hours.</p>
    <div id="avList" class="avl"></div>
+   <form id="avAdd" class="inl avadd" autocomplete="off"><input id="avNew" placeholder="Add a name" aria-label="New staff name"><button class="pri">Add</button></form>
    <form id="avf" class="card" hidden autocomplete="off">
     <h4 id="avfH">Availability</h4>
     <div id="avRows" class="avrows"></div>
@@ -706,11 +708,14 @@ $('copySlack').onclick=()=>{
  try{navigator.clipboard.writeText(txt).then(()=>toast(`Copied ${lbl} for Slack`),fall)}catch{fall()}};
 
 /* staff */
-$('staffList').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i,n=S.staff[i];commit(`Removed ${n} from the staff list`,[['fd/staff',{names:S.staff.filter((_,j)=>j!==i)}]])});
-$('staffForm').addEventListener('submit',e=>{
- e.preventDefault();const n=$('staffNew').value.trim().replace(/\s+/g,' ').slice(0,40);if(!n)return;
+function removeStaff(i){const n=S.staff[i];if(n==null)return;if(A.name===n){A.name=null;$('avf').hidden=true}commit(`Removed ${n} from the staff list`,[['fd/staff',{names:S.staff.filter((_,j)=>j!==i)}]])}
+function addStaff(inp){
+ const n=inp.value.trim().replace(/\s+/g,' ').slice(0,40);if(!n)return;
  if(S.staff.some(x=>x.toLowerCase()===n.toLowerCase())){toast(`${n} is already on the list.`);return}
- if(commit(`Added ${n} to the staff list`,[['fd/staff',{names:[...S.staff,n]}]]))$('staffNew').value=''});
+ if(commit(`Added ${n} to the staff list`,[['fd/staff',{names:[...S.staff,n]}]]))inp.value=''}
+$('staffList').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)removeStaff(+b.dataset.i)});
+$('staffForm').addEventListener('submit',e=>{e.preventDefault();addStaff($('staffNew'))});
+$('avAdd').addEventListener('submit',e=>{e.preventDefault();addStaff($('avNew'))});
 
 /* time off: saving */
 function saveReq(id,name,days,note){
@@ -807,7 +812,7 @@ function cleanAv(d){
  return o}
 function renderAv(){
  $('avList').innerHTML=S.staff.length?S.staff.map((n,i)=>{const a=S.avail[n];
-  return`<div class="avr"><div class="avn"><b>${esc(n)}</b>${a?.note?`<span>${esc(a.note)}</span>`:''}</div>${a?a.d.map((x,j)=>`<div class="avd ${x.s}"><span>${WD3[j]}</span>${avTxt(x)}</div>`).join(''):'<div class="unset">Not set yet</div>'}<button type="button" class="ib" data-i="${i}" aria-label="${a?'Edit':'Set'} ${esc(n)}'s availability">${a?'Edit':'Set'}</button></div>`}).join(''):'<p class="qh">Add your team to the staff list first.</p>'}
+  return`<div class="avr"><div class="avn"><b>${esc(n)}</b>${a?.note?`<span>${esc(a.note)}</span>`:''}</div>${a?a.d.map((x,j)=>`<div class="avd ${x.s}"><span>${WD3[j]}</span>${avTxt(x)}</div>`).join(''):'<div class="unset">Not set yet</div>'}<div class="avb"><button type="button" class="ib" data-i="${i}" aria-label="${a?'Edit':'Set'} ${esc(n)}'s availability">${a?'Edit':'Set'}</button><button type="button" class="ib" data-rm="${i}" aria-label="Remove ${esc(n)} from the staff list">Remove</button></div></div>`}).join(''):'<p class="qh">No one on the staff list yet. Add a name below.</p>'}
 function renderAvRows(){
  $('avRows').innerHTML=A.rows.map((r,i)=>`<div class="avrow" data-i="${i}"><span class="avw">${WD[i]}</span>
 <div class="seg2 three" role="radiogroup" aria-label="${WD[i]}">${[['any','Any time'],['hrs','Set hours'],['no','Unavailable']].map(([v,l])=>`<label><input type="radio" name="av${i}" id="av${i}${v}" data-f="s" value="${v}"${r.s===v?' checked':''}><span>${l}</span></label>`).join('')}</div>
@@ -815,6 +820,7 @@ function renderAvRows(){
 function avInput(e){const t=e.target,row=t.closest('.avrow'),r=row&&A.rows[+row.dataset.i];if(!r||!t.dataset.f)return;r[t.dataset.f]=t.value;if(t.dataset.f==='s')row.querySelector('.times').hidden=r.s!=='hrs'}
 $('avRows').addEventListener('input',avInput);$('avRows').addEventListener('change',avInput);
 $('avList').addEventListener('click',e=>{
+ const rm=e.target.closest('button[data-rm]');if(rm){removeStaff(+rm.dataset.rm);return}
  const b=e.target.closest('button[data-i]');if(!b)return;
  const n=S.staff[+b.dataset.i],a=S.avail[n];A.name=n;
  A.rows=(a?a.d:Array(7).fill({s:'any'})).map(x=>({s:x.s,start:x.start||'09:00',end:x.end||'17:00'}));
