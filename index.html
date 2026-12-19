@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Front Desk Schedule</title>
-<meta name="claude:search" content="A monthly front desk staff schedule styled like a stitched leather reservation ledger on linen. Click a day to open a tear-off day page with shifts, time off, closed status and a day note. An on-today strip and name filter sit above it. The owner adds color-coded shifts, time-off requests and staff availability; everyone else sees a read-only view. Also called a staff rota, shift calendar or reception roster.">
+<meta name="claude:search" content="A monthly front desk staff schedule styled like a stitched leather reservation ledger on linen. Click a day to open a tear-off day page with shifts, time off, closed status and a day note. An on-today strip and name filter sit above it. The owner adds color-coded shifts, time-off requests and staff availability, and set weekly hours fill the calendar automatically; everyone else sees a read-only view. Also called a staff rota, shift calendar or reception roster.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
@@ -118,7 +118,9 @@ h1{margin:2px 0 0;font:600 clamp(38px,5vw,52px)/1.05 var(--serif);color:#FAF8F5}
 .avn{align-self:center}.avn b{display:block;font-weight:900;font-size:17px}.avn span{display:block;font-size:13px;color:var(--mute);line-height:1.25}
 .avd{display:grid;align-content:center;text-align:center;border-radius:6px;padding:4px 3px;font-size:13px;line-height:1.2;font-weight:700;border:1px solid var(--reg-bd);background:var(--reg-bg)}
 .avd span{font-weight:400;color:var(--mute)}
-.avd.hrs{background:light-dark(#DFDACF,#3a332e);border-color:light-dark(#DFDACF,#3a332e)}
+.avd.avl{background:light-dark(#DFDACF,#3a332e);border-color:light-dark(#DFDACF,#3a332e)}
+.avd.hrs{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}.avd.hrs span{color:inherit;opacity:.85}
+.avkey{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 8px;font-size:14px;color:var(--mute)}.avkey i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}.avkey i.hrs{background:var(--pri);border-color:var(--pri)}.avkey i.avl{background:light-dark(#DFDACF,#3a332e)}
 .avd.no{background:repeating-linear-gradient(135deg,transparent 0 6px,rgb(77 64 58/.12) 6px 7px);border-style:dashed;color:var(--mute)}
 .avr .unset{grid-column:span 7;align-self:center;color:var(--mute);font:italic 600 17px var(--serif)}
 .avb{align-self:center;display:flex;gap:6px;justify-content:flex-end}.avb .ib{color:var(--ink)}
@@ -127,10 +129,10 @@ h1{margin:2px 0 0;font:600 clamp(38px,5vw,52px)/1.05 var(--serif);color:#FAF8F5}
 .avrow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 10px;align-items:center}
 .avrow .times{grid-column:2}
 .avw{font-weight:900}
-.seg2.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg2.three{grid-template-columns:repeat(3,minmax(0,1fr))}.seg2.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .avrows .seg2 input:checked+span{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
 .avline{margin:0;font-size:15px;color:var(--mute)}.avline b{color:var(--ink)}
-@media(max-width:640px){.avr{grid-template-columns:repeat(4,minmax(0,1fr))}.avn{grid-column:1/3}.avb{grid-column:3/5;grid-row:1}.avr .unset{grid-column:1/-1}.avrow{grid-template-columns:minmax(0,1fr)}.avrow .times{grid-column:1}}
+@media(max-width:640px){.avr{grid-template-columns:repeat(3,minmax(0,1fr))}.avn{grid-column:1/2}.avb{grid-column:2/4;grid-row:1}.avr .unset{grid-column:1/-1}.avrow{grid-template-columns:minmax(0,1fr)}.avrow .times{grid-column:1}.seg2.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* side panel: a tear-off day page */
 .panel{min-width:0}
@@ -151,7 +153,7 @@ h1{margin:2px 0 0;font:600 clamp(38px,5vw,52px)/1.05 var(--serif);color:#FAF8F5}
 .pi .pt{flex:1}
 .pi b{font-size:18px}
 .pi .t{font-size:16px}
-.pi .tg{display:block;font-size:14px;font-weight:700}
+.pi .tg{display:block;font-size:14px;font-weight:700}.pi .tg.auto{font-weight:400;font-style:italic;color:var(--mute)}
 .pi .n{font-size:15px}
 .empty{color:var(--mute);font:italic 600 18px/1.3 var(--serif);padding:2px 0}
 .noteRO{margin:0;font-size:17px;white-space:pre-wrap}
@@ -327,10 +329,12 @@ h1{font-size:38px}
   <section id="av" class="sheet to ed" hidden aria-labelledby="avH">
    <h2 id="avH" class="avh">Staff &amp; availability</h2>
    <p class="qh">Add or remove people, and set each person's usual week. Only you can see this section. The shift form warns you when a shift falls outside someone's usual hours.</p>
+   <p class="avkey"><span><i class="hrs"></i>Set hours: put on the schedule for you</span><span><i class="avl"></i>Available hours: when they can work, not scheduled</span></p>
    <div id="avList" class="avl"></div>
    <form id="avAdd" class="inl avadd" autocomplete="off"><input id="avNew" placeholder="Add a name" aria-label="New staff name"><button class="pri">Add</button></form>
    <form id="avf" class="card" hidden autocomplete="off">
     <h4 id="avfH">Availability</h4>
+    <p class="qh">Set hours puts this person on the schedule automatically, through the end of next month, and keeps going as you move ahead. Closed days, time off and days you scheduled by hand are skipped. Available hours only note when they can work.</p>
     <div id="avRows" class="avrows"></div>
     <label>Note <span class="opt">(optional)</span><input id="avNote" placeholder="Prefers mornings; school pickup at 3pm"></label>
     <div class="btns"><button class="pri" id="avSave">Save availability</button><button type="button" class="btn" id="avCancel">Cancel</button></div>
@@ -452,7 +456,7 @@ const ed=()=>S.owner&&!S.preview;
 /* data cleaning: shared data is untrusted */
 function cleanDay(d){
  if(!d||typeof d!=='object')return null;
- const shifts=(Array.isArray(d.shifts)?d.shifts:[]).filter(s=>s&&str(s.name,60)&&isT(s.start)&&isT(s.end)).map(s=>({id:str(s.id,40)||uid(),name:str(s.name,60),type:TYPES[s.type]?s.type:'reg',start:s.start,end:s.end,note:str(s.note,200)})).sort(byStart);
+ const shifts=(Array.isArray(d.shifts)?d.shifts:[]).filter(s=>s&&str(s.name,60)&&isT(s.start)&&isT(s.end)).map(s=>({id:str(s.id,40)||uid(),name:str(s.name,60),type:TYPES[s.type]?s.type:'reg',start:s.start,end:s.end,note:str(s.note,200),...(s.auto===true?{auto:true}:{})})).sort(byStart);
  const o={shifts,closed:d.closed===true,note:str(d.note,500)};
  return o.shifts.length||o.closed||o.note?o:null}
 function byStart(a,b){return a.start<b.start?-1:a.start>b.start?1:a.name.localeCompare(b.name)}
@@ -473,9 +477,10 @@ function buildOff(){
 
 /* rendering */
 const isOff=(k,n)=>(OFF[k]||[]).some(o=>o.name===n);
-const avTxt=x=>x.s==='no'?'Unavailable':x.s==='hrs'?range(x.start,x.end):'Any time';
+const hasHrs=x=>x?.s==='hrs'||x?.s==='avl';
+const avTxt=x=>x.s==='no'?'Unavailable':hasHrs(x)?range(x.start,x.end):'Any time';
 const avOf=(n,k)=>S.avail[n]?.d[pk(k).getDay()];
-const outside=(n,k,a,b)=>{const x=avOf(n,k);return!!x&&(x.s==='no'||(x.s==='hrs'&&(a<x.start||b>x.end)))};
+const outside=(n,k,a,b)=>{const x=avOf(n,k);return!!x&&(x.s==='no'||(hasHrs(x)&&(a<x.start||b>x.end)))};
 const weekHas=k=>{const ws=weekStart(k);for(let i=0;i<7;i++)if(S.days[addD(ws,i)]?.shifts.length)return true;return false};
 const chipShift=(s,k)=>{const off=ed()&&isOff(k,s.name),ow=ed()&&outside(s.name,k,s.start,s.end),cl=off||ow;const n=[TAG[s.type],s.note,off&&'Has time off',ow&&'Outside availability'].filter(Boolean);return`<div class="c ${s.type}${cl?' clash':''}"><b>${esc(s.name)}</b> <span class="t">${range(s.start,s.end)}</span>${n.length?`<span class="n">${n.map(esc).join(' · ')}</span>`:''}</div>`};
 const mins=s=>{const[a,b]=s.start.split(':').map(Number),[c,d]=s.end.split(':').map(Number);return c*60+d-a*60-b};
@@ -515,7 +520,7 @@ function renderPanel(){
  $('pDay').textContent=d.getDate();$('pWd').textContent=WD[d.getDay()];$('pMo').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();
  const hol=holName(k);$('pHol').textContent=hol;$('pHol').hidden=!hol;
  $('pClosed').hidden=!dd?.closed;
- $('pShifts').innerHTML=sh.length?sh.map(s=>{const off=e&&isOff(k,s.name),ow=e&&outside(s.name,k,s.start,s.end);return`<li class="pi c ${s.type}${off||ow?' clash':''}" data-id="${esc(s.id)}"><div class="pt"><b>${esc(s.name)}</b> <span class="t">${range(s.start,s.end)}</span>${TAG[s.type]?`<span class="tg">${TAG[s.type]}</span>`:''}${off?'<span class="tg">Has time off this day</span>':''}${ow?'<span class="tg">Outside availability</span>':''}${s.note?`<span class="n">${esc(s.note)}</span>`:''}</div>${e?`<button type="button" class="ib" data-act="edit" aria-label="Edit ${esc(s.name)}'s shift">Edit</button><button type="button" class="ib" data-act="del" aria-label="Remove ${esc(s.name)}'s shift">×</button>`:''}</li>`}).join(''):`<li class="empty">${dd?.closed?'Closed. No shifts.':'No one scheduled yet.'}</li>`;
+ $('pShifts').innerHTML=sh.length?sh.map(s=>{const off=e&&isOff(k,s.name),ow=e&&outside(s.name,k,s.start,s.end);return`<li class="pi c ${s.type}${off||ow?' clash':''}" data-id="${esc(s.id)}"><div class="pt"><b>${esc(s.name)}</b> <span class="t">${range(s.start,s.end)}</span>${TAG[s.type]?`<span class="tg">${TAG[s.type]}</span>`:''}${e&&s.auto?'<span class="tg auto">From set hours</span>':''}${off?'<span class="tg">Has time off this day</span>':''}${ow?'<span class="tg">Outside availability</span>':''}${s.note?`<span class="n">${esc(s.note)}</span>`:''}</div>${e?`<button type="button" class="ib" data-act="edit" aria-label="Edit ${esc(s.name)}'s shift">Edit</button><button type="button" class="ib" data-act="del" aria-label="Remove ${esc(s.name)}'s shift">×</button>`:''}</li>`}).join(''):`<li class="empty">${dd?.closed?'Closed. No shifts.':'No one scheduled yet.'}</li>`;
  $('pOff').innerHTML=offs.length?offs.map(o=>{const note=e?S.notes[o.rid]:'';return`<li class="pi c off" data-rid="${esc(o.rid)}"><div class="pt"><b>${esc(o.name)}</b> OFF <span class="t">${o.all?'all day':range(o.start,o.end)}</span>${note?`<span class="n">${esc(note)}</span>`:''}</div>${e?`<button type="button" class="ib" data-act="req">Edit</button>`:''}</li>`}).join(''):'<li class="empty">No one is off.</li>';
  if(document.activeElement!==pNote)pNote.value=dd?.note||'';
  const ro=$('pNoteRO');ro.hidden=e;ro.textContent=dd?.note||'No note for this day.';ro.classList.toggle('none',!dd?.note);
@@ -608,8 +613,9 @@ function select(k,o={}){
  if(o.follow&&(d.getMonth()!==S.m||d.getFullYear()!==S.y)){S.y=d.getFullYear();S.m=d.getMonth()}
  renderCal();renderPanel();
  if(o.focus)grid.querySelector(`[data-d="${k}"]`)?.focus();
- if(o.open)openDrawer()}
-function goMonth(n){const d=new Date(S.y,S.m+n,1);S.y=d.getFullYear();S.m=d.getMonth();renderCal()}
+ if(o.open)openDrawer();
+ if(o.follow)autoTop()}
+function goMonth(n){const d=new Date(S.y,S.m+n,1);S.y=d.getFullYear();S.m=d.getMonth();renderCal();autoTop()}
 $('prev').onclick=()=>goMonth(-1);$('next').onclick=()=>goMonth(1);
 $('today').onclick=()=>{const t=new Date();S.y=t.getFullYear();S.m=t.getMonth();select(todayK())};
 grid.addEventListener('click',e=>{const c=e.target.closest('.day');if(c)select(c.dataset.d,{open:true})});
@@ -635,7 +641,7 @@ function updWarn(){
   if(dd?.shifts.some(s=>s.name===n&&s.id!==S.editShift))w.push(`${n} already has a shift this day.`);
   const x=avOf(n,k),a=$('sfStart').value,b=$('sfEnd').value;
   if(x?.s==='no')w.push(`${n} is usually unavailable on ${wd}s.`);
-  else if(x?.s==='hrs'&&isT(a)&&isT(b)&&(a<x.start||b>x.end))w.push(`${n} is usually available ${range(x.start,x.end)} on ${wd}s.`)}
+  else if(hasHrs(x)&&isT(a)&&isT(b)&&(a<x.start||b>x.end))w.push(`${n} is usually available ${range(x.start,x.end)} on ${wd}s.`)}
  if(dd?.closed)w.push('This day is marked closed.');
  $('sfWarn').textContent=w.join(' ');
  const av=S.staff.filter(m=>S.avail[m]).map(m=>`<b>${esc(m)}</b> ${avTxt(avOf(m,k)).toLowerCase()}`);
@@ -655,7 +661,7 @@ $('sf').addEventListener('submit',e=>{
  if(!isT(start)||!isT(end)){w.textContent='Add a start and end time.';return}
  if(end<=start){w.textContent='The end time must be after the start time.';return}
  const k=S.sel,cur=S.days[k]||blank();let shifts;
- if(S.editShift&&cur.shifts.some(s=>s.id===S.editShift))shifts=cur.shifts.map(s=>s.id===S.editShift?{...s,name,type,start,end,note}:s);
+ if(S.editShift&&cur.shifts.some(s=>s.id===S.editShift))shifts=cur.shifts.map(s=>{if(s.id!==S.editShift)return s;const{auto,...t}=s;return{...t,name,type,start,end,note}});
  else shifts=[...cur.shifts,{id:uid(),name,type,start,end,note}];
  shifts.sort(byStart);
  const lbl=S.editShift?`Updated ${name}'s shift`:`Added ${name} ${range(start,end)} on ${fmtD(pk(k))}`;
@@ -672,7 +678,7 @@ $('pOff').addEventListener('click',e=>{
  const rid=b.closest('li').dataset.rid;closeDrawer();loadReq(rid);highlight(rid)});
 
 /* day: closed + note */
-$('closeBtn').onclick=()=>{const k=S.sel,cur=S.days[k]||blank(),c=!cur.closed;commit(c?`Marked ${fmtD(pk(k))} closed`:`Reopened ${fmtD(pk(k))}`,[[`days/${k}`,norm({...cur,closed:c})]])};
+$('closeBtn').onclick=()=>{const k=S.sel,cur=S.days[k]||blank(),c=!cur.closed,chg={[k]:{...clone(cur),closed:c}};buildOff();for(const n of S.staff)fixAuto(n,[k],null,chg);commit(c?`Marked ${fmtD(pk(k))} closed`:`Reopened ${fmtD(pk(k))}`,dayOps(chg))};
 let nT=null,nK=null;
 pNote.addEventListener('input',()=>{nK=S.sel;clearTimeout(nT);nT=setTimeout(flushNote,800)});
 pNote.addEventListener('blur',flushNote);
@@ -689,7 +695,7 @@ $('copyLast').onclick=async()=>{
  if(!any){toast(`There are no shifts in ${wkLabel(pw)} to copy.`);return}
  const ok=await modal('Copy last week here?',`This replaces every shift in ${wkLabel(ws)} with the shifts from ${wkLabel(pw)}. Closed days, day notes and time off stay as they are.`,'Replace this week',true);
  if(!ok)return;
- const ch=[];for(let i=0;i<7;i++){const t=addD(ws,i),src=S.days[addD(pw,i)],cur=S.days[t]||blank();ch.push([`days/${t}`,norm({...cur,shifts:(src?.shifts||[]).map(s=>({...s,id:uid()}))})])}
+ const ch=[];for(let i=0;i<7;i++){const t=addD(ws,i),src=S.days[addD(pw,i)],cur=S.days[t]||blank();ch.push([`days/${t}`,norm({...cur,shifts:(src?.shifts||[]).map(({auto,...s})=>({...s,id:uid()}))})])}
  commit(`Copied last week into ${wkLabel(ws)}`,ch)};
 function slackWeek(k){
  const ws=weekStart(k),out=[`*Front Desk Schedule · ${wkLabel(ws)}, ${pk(addD(ws,6)).getFullYear()}*`];
@@ -708,25 +714,32 @@ $('copySlack').onclick=()=>{
  try{navigator.clipboard.writeText(txt).then(()=>toast(`Copied ${lbl} for Slack`),fall)}catch{fall()}};
 
 /* staff */
-function removeStaff(i){const n=S.staff[i];if(n==null)return;if(A.name===n){A.name=null;$('avf').hidden=true}commit(`Removed ${n} from the staff list`,[['fd/staff',{names:S.staff.filter((_,j)=>j!==i)}]])}
+function removeStaff(i){const n=S.staff[i];if(n==null)return;if(A.name===n){A.name=null;$('avf').hidden=true}
+ const chg={},c=dropAuto(n,todayK(),chg),ops=[['fd/staff',{names:S.staff.filter((_,j)=>j!==i)}],...dayOps(chg)];
+ if(S.avail[n]?.thru){const people=clone(S.avail);delete people[n].thru;ops.push(['fd/avail',{people}])}
+ commit(`Removed ${n} from the staff list${c?` and ${c} auto-filled shift${c===1?'':'s'}`:''}`,ops)}
 function addStaff(inp){
  const n=inp.value.trim().replace(/\s+/g,' ').slice(0,40);if(!n)return;
  if(S.staff.some(x=>x.toLowerCase()===n.toLowerCase())){toast(`${n} is already on the list.`);return}
- if(commit(`Added ${n} to the staff list`,[['fd/staff',{names:[...S.staff,n]}]]))inp.value=''}
+ if(commit(`Added ${n} to the staff list`,[['fd/staff',{names:[...S.staff,n]}]])){inp.value='';autoTop()}}
 $('staffList').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)removeStaff(+b.dataset.i)});
 $('staffForm').addEventListener('submit',e=>{e.preventDefault();addStaff($('staffNew'))});
 $('avAdd').addEventListener('submit',e=>{e.preventDefault();addStaff($('avNew'))});
 
 /* time off: saving */
 function saveReq(id,name,days,note){
- const rid=id||uid(),prev=S.reqs[rid];
- return commit(`${id?'Updated':'Saved'} time off for ${name}`,[[`timeoff/${rid}`,{name,days,created:prev?.created||new Date().toISOString()}],[`tonotes/${rid}`,note?{note}:null]])}
+ const rid=id||uid(),prev=S.reqs[rid],chg={};buildOff();
+ const offsOf=(n,extra)=>k=>[...(OFF[k]||[]).filter(o=>o.rid!==rid&&o.name===n),...(extra||[]).filter(s=>k>=s.from&&k<=(s.to||s.from))];
+ if(prev&&prev.name!==name)fixAuto(prev.name,segKeys(prev.days),offsOf(prev.name),chg);
+ fixAuto(name,[...segKeys(prev?.days),...segKeys(days)],offsOf(name,days),chg);
+ return commit(`${id?'Updated':'Saved'} time off for ${name}`,[[`timeoff/${rid}`,{name,days,created:prev?.created||new Date().toISOString()}],[`tonotes/${rid}`,note?{note}:null],...dayOps(chg)])}
 $('reqs').addEventListener('click',e=>{
  const b=e.target.closest('button[data-act]');if(!b)return;
  const rid=b.closest('.req').dataset.rid,r=S.reqs[rid];if(!r)return;
  if(b.dataset.act==='go'){const k=r.days[0].from,d=pk(k);S.y=d.getFullYear();S.m=d.getMonth();select(k,{open:true});return}
  if(b.dataset.act==='edit')return loadReq(rid);
- if(commit(`Deleted ${r.name}'s time off`,[[`timeoff/${rid}`,null],[`tonotes/${rid}`,null]])&&B.edit===rid)resetBuilder()});
+ const chg={};buildOff();fixAuto(r.name,segKeys(r.days),k=>(OFF[k]||[]).filter(o=>o.rid!==rid&&o.name===r.name),chg);
+ if(commit(`Deleted ${r.name}'s time off`,[[`timeoff/${rid}`,null],[`tonotes/${rid}`,null],...dayOps(chg)])&&B.edit===rid)resetBuilder()});
 function highlight(rid){setTimeout(()=>{const el=$('reqs').querySelector(`[data-rid="${CSS.escape(rid)}"]`);if(!el)return;const det=el.closest('details');if(det)det.open=true;el.classList.add('hi');setTimeout(()=>el.classList.remove('hi'),1800)},80)}
 
 /* time off: quick add */
@@ -808,16 +821,17 @@ $('bf').addEventListener('submit',e=>{
 function cleanAv(d){
  const o={},p=d?.people;if(!p||typeof p!=='object')return o;
  for(const[n,v]of Object.entries(p)){const name=str(n,40);if(!name||!Array.isArray(v?.d)||v.d.length!==7)continue;
-  o[name]={d:v.d.map(x=>x?.s==='no'?{s:'no'}:x?.s==='hrs'&&isT(x.start)&&isT(x.end)&&x.end>x.start?{s:'hrs',start:x.start,end:x.end}:{s:'any'}),note:str(v.note,200)}}
+  o[name]={d:v.d.map(x=>x?.s==='no'?{s:'no'}:hasHrs(x)&&isT(x.start)&&isT(x.end)&&x.end>x.start?{s:x.s,start:x.start,end:x.end}:{s:'any'}),note:str(v.note,200)};
+  if(isK(v.thru))o[name].thru=v.thru}
  return o}
 function renderAv(){
  $('avList').innerHTML=S.staff.length?S.staff.map((n,i)=>{const a=S.avail[n];
   return`<div class="avr"><div class="avn"><b>${esc(n)}</b>${a?.note?`<span>${esc(a.note)}</span>`:''}</div>${a?a.d.map((x,j)=>`<div class="avd ${x.s}"><span>${WD3[j]}</span>${avTxt(x)}</div>`).join(''):'<div class="unset">Not set yet</div>'}<div class="avb"><button type="button" class="ib" data-i="${i}" aria-label="${a?'Edit':'Set'} ${esc(n)}'s availability">${a?'Edit':'Set'}</button><button type="button" class="ib" data-rm="${i}" aria-label="Remove ${esc(n)} from the staff list">Remove</button></div></div>`}).join(''):'<p class="qh">No one on the staff list yet. Add a name below.</p>'}
 function renderAvRows(){
  $('avRows').innerHTML=A.rows.map((r,i)=>`<div class="avrow" data-i="${i}"><span class="avw">${WD[i]}</span>
-<div class="seg2 three" role="radiogroup" aria-label="${WD[i]}">${[['any','Any time'],['hrs','Set hours'],['no','Unavailable']].map(([v,l])=>`<label><input type="radio" name="av${i}" id="av${i}${v}" data-f="s" value="${v}"${r.s===v?' checked':''}><span>${l}</span></label>`).join('')}</div>
-<div class="times"${r.s==='hrs'?'':' hidden'}><label>From<input type="time" id="avS${i}" data-f="start" value="${esc(r.start)}"></label><label>To<input type="time" id="avE${i}" data-f="end" value="${esc(r.end)}"></label></div></div>`).join('')}
-function avInput(e){const t=e.target,row=t.closest('.avrow'),r=row&&A.rows[+row.dataset.i];if(!r||!t.dataset.f)return;r[t.dataset.f]=t.value;if(t.dataset.f==='s')row.querySelector('.times').hidden=r.s!=='hrs'}
+<div class="seg2 four" role="radiogroup" aria-label="${WD[i]}">${[['any','Any time'],['avl','Available hours'],['hrs','Set hours'],['no','Unavailable']].map(([v,l])=>`<label><input type="radio" name="av${i}" id="av${i}${v}" data-f="s" value="${v}"${r.s===v?' checked':''}><span>${l}</span></label>`).join('')}</div>
+<div class="times"${hasHrs(r)?'':' hidden'}><label>From<input type="time" id="avS${i}" data-f="start" value="${esc(r.start)}"></label><label>To<input type="time" id="avE${i}" data-f="end" value="${esc(r.end)}"></label></div></div>`).join('')}
+function avInput(e){const t=e.target,row=t.closest('.avrow'),r=row&&A.rows[+row.dataset.i];if(!r||!t.dataset.f)return;r[t.dataset.f]=t.value;if(t.dataset.f==='s')row.querySelector('.times').hidden=!hasHrs(r)}
 $('avRows').addEventListener('input',avInput);$('avRows').addEventListener('change',avInput);
 $('avList').addEventListener('click',e=>{
  const rm=e.target.closest('button[data-rm]');if(rm){removeStaff(+rm.dataset.rm);return}
@@ -828,11 +842,62 @@ $('avList').addEventListener('click',e=>{
  $('avf').scrollIntoView({block:'nearest',behavior:'smooth'})});
 $('avCancel').onclick=()=>{A.name=null;$('avf').hidden=true};
 $('avf').addEventListener('submit',e=>{
- e.preventDefault();if(!A.name)return;
- for(const[i,r]of A.rows.entries())if(r.s==='hrs'&&!(isT(r.start)&&isT(r.end)&&r.end>r.start)){toast(`Check the hours for ${WD[i]}.`);return}
- const d=A.rows.map(r=>r.s==='hrs'?{s:'hrs',start:r.start,end:r.end}:{s:r.s});
- const people={...JSON.parse(JSON.stringify(S.avail)),[A.name]:{d,note:$('avNote').value.trim().slice(0,200)}};
- if(commit(`Saved ${A.name}'s availability`,[['fd/avail',{people}]])){A.name=null;$('avf').hidden=true}});
+ e.preventDefault();if(!A.name||!canWrite())return;
+ for(const[i,r]of A.rows.entries())if(hasHrs(r)&&!(isT(r.start)&&isT(r.end)&&r.end>r.start)){toast(`Check the hours for ${WD[i]}.`);return}
+ const n=A.name,old=S.avail[n],d=A.rows.map(r=>hasHrs(r)?{s:r.s,start:r.start,end:r.end}:{s:r.s});
+ const np={d,note:$('avNote').value.trim().slice(0,200)},people=clone(S.avail),tk=todayK(),chg={};buildOff();
+ let added=0,removed=0;
+ // auto-filled shifts already on the calendar: move them to the new hours, or take them out
+ for(const k of Object.keys(S.days)){if(k<tk)continue;const s=S.days[k].shifts.find(t=>t.auto&&t.name===n);if(!s)continue;
+  const x=d[pk(k).getDay()],dd=dayOf(k,chg);
+  if(x.s==='hrs'&&!dd.closed&&!offHits(n,k,x)){if(s.start!==x.start||s.end!==x.end){dd.shifts=dd.shifts.map(t=>t.id===s.id?{...t,start:x.start,end:x.end}:t).sort(byStart);chg[k]=dd}}
+  else{dd.shifts=dd.shifts.filter(t=>t.id!==s.id);chg[k]=dd;removed++}}
+ // weekdays with new or changed set hours get filled in
+ const wds=new Set();d.forEach((x,w)=>{const o=old?.d[w];if(x.s==='hrs'&&(!old?.thru||!(o?.s==='hrs'&&o.start===x.start&&o.end===x.end)))wds.add(w)});
+ const h=horizon(),to=old?.thru&&old.thru>h?old.thru:h;
+ if(d.some(x=>x.s==='hrs')){np.thru=to;if(wds.size&&S.staff.includes(n))added=fillPerson(n,np,tk,to,chg,wds)}
+ people[n]=np;
+ const bits=[added&&`${added} shift${added===1?'':'s'} filled in`,removed&&`${removed} auto-filled shift${removed===1?'':'s'} taken off`].filter(Boolean);
+ if(commit(`Saved ${n}'s availability${bits.length?' · '+bits.join(' · '):''}`,[['fd/avail',{people}],...dayOps(chg)])){A.name=null;$('avf').hidden=true}});
+
+/* auto-fill from set hours */
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function endMon(y,m){return kd(new Date(y,m+1,0))}
+// fill through the end of next month, or further if you are looking at a later month (up to a year ahead)
+function horizon(){const t=new Date(),h=endMon(t.getFullYear(),t.getMonth()+1),v=endMon(S.y,S.m),cap=endMon(t.getFullYear(),t.getMonth()+12);return v>h?(v>cap?cap:v):h}
+function setDays(p){return!!p&&p.d.some(x=>x.s==='hrs')}
+function hits(o,a,b){return o.all||(o.start<b&&o.end>a)}
+function offHits(n,k,x,offs){return(offs?offs(k):(OFF[k]||[]).filter(o=>o.name===n)).some(o=>hits(o,x.start,x.end))}
+function dayOf(k,chg){return chg[k]||(S.days[k]?clone(S.days[k]):blank())}
+function dayOps(chg){return Object.entries(chg).map(([k,d])=>[`days/${k}`,norm(d)])}
+function autoShift(n,x){return{id:uid(),name:n,type:'reg',start:x.start,end:x.end,note:'',auto:true}}
+// a day scheduled by hand: it has shifts and none of them were auto-filled
+function byHand(d){return d.shifts.length>0&&d.shifts.every(s=>!s.auto)}
+function fillPerson(n,p,from,to,chg,wds){
+ let k=from,c=0,g=0;
+ while(k<=to&&g++<800){const w=pk(k).getDay(),x=p.d[w];
+  if(x.s==='hrs'&&(!wds||wds.has(w))){const d=dayOf(k,chg);
+   if(!d.closed&&!byHand(d)&&!d.shifts.some(s=>s.name===n)&&!offHits(n,k,x)){d.shifts=[...d.shifts,autoShift(n,x)].sort(byStart);chg[k]=d;c++}}
+  k=addD(k,1)}
+ return c}
+function dropAuto(n,from,chg){let c=0;for(const k of Object.keys(S.days)){if(k<from)continue;const d=dayOf(k,chg);if(d.shifts.some(s=>s.auto&&s.name===n)){d.shifts=d.shifts.filter(s=>!(s.auto&&s.name===n));chg[k]=d;c++}}return c}
+// after time off or a closed day changes: take out, or put back, n's auto-filled shift on those days
+function fixAuto(n,ks,offs,chg){
+ const p=S.avail[n],tk=todayK();if(!setDays(p)||!p.thru||!S.staff.includes(n))return;
+ for(const k of new Set(ks)){if(k<tk||k>p.thru)continue;
+  const x=p.d[pk(k).getDay()],d=dayOf(k,chg),has=d.shifts.find(s=>s.name===n);
+  const want=x.s==='hrs'&&!d.closed&&!offHits(n,k,x,offs);
+  if(!want&&has?.auto){d.shifts=d.shifts.filter(s=>s!==has);chg[k]=d}
+  else if(want&&!has&&!byHand(d)){d.shifts=[...d.shifts,autoShift(n,x)].sort(byStart);chg[k]=d}}}
+function segKeys(days){const o=[];for(const s of days||[]){let k=s.from,g=0;const e=s.to||s.from;while(k<=e&&g++<400){o.push(k);k=addD(k,1)}}return o}
+// keep everyone's set hours filled in ahead; runs on load and as you move between months
+function autoTop(){
+ if(!ed()||!S.ready||!DB)return;buildOff();
+ const to=horizon(),tk=todayK(),people=clone(S.avail),chg={};let c=0,moved=false;
+ for(const n of S.staff){const p=people[n];if(!setDays(p)||(p.thru&&p.thru>=to))continue;
+  c+=fillPerson(n,p,p.thru&&p.thru>=tk?addD(p.thru,1):tk,to,chg,null);p.thru=to;moved=true}
+ if(!moved)return;
+ if(commit(null,[['fd/avail',{people}],...dayOps(chg)])&&c)toast(`Filled in ${c} shift${c===1?'':'s'} from set hours.`)}
 
 /* desktop app: install button + icon */
 function drawIcon(){
@@ -861,11 +926,11 @@ async function setupDesktop(C){
 function setStatus(t){const s=$('status');s.textContent=t;s.hidden=!t}
 function checkReady(){
  if(S.ready)return;
- if(S.got.staff&&S.got.days&&S.got.reqs&&(!S.owner||(S.got.notes&&S.got.avail))){S.ready=true;clearTimeout(loadT);setStatus('');renderAll()}}
+ if(S.got.staff&&S.got.days&&S.got.reqs&&(!S.owner||(S.got.notes&&S.got.avail))){S.ready=true;clearTimeout(loadT);setStatus('');renderAll();autoTop()}}
 let loadT=null;
 function subNotes(){
  if(notesSub||!DB||!S.owner)return;notesSub=true;
- DB.doc('fd/avail').onSnapshot(s=>{S.avail=s.exists?cleanAv(s.data()):{};if(!s.metadata.fromCache){S.got.avail=true;checkReady()}renderAll()},()=>{S.got.avail=true;checkReady()});
+ DB.doc('fd/avail').onSnapshot(s=>{S.avail=s.exists?cleanAv(s.data()):{};const first=!s.metadata.fromCache&&!S.got.avail;if(!s.metadata.fromCache){S.got.avail=true;checkReady()}renderAll();if(first)autoTop()},()=>{S.got.avail=true;checkReady()});
  DB.collection('tonotes').onSnapshot(s=>{const o={};for(const d of s.docs){const n=str(d.data()?.note,300);if(n)o[d.id]=n}S.notes=o;if(!s.metadata.fromCache){S.got.notes=true;checkReady()}renderAll()},()=>{S.got.notes=true;checkReady()})}
 function setOwner(o){
  S.owner=o;
