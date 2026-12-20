@@ -94,6 +94,10 @@ h1{margin:2px 0 0;font:600 clamp(38px,5vw,52px)/1.05 var(--serif);color:#FAF8F5}
 .dnote{font:italic 600 15px/1.2 var(--serif);color:var(--mute);overflow-wrap:break-word}
 .hint{margin:0;font-size:15px;color:var(--mute)}
 .status{margin:0;padding:8px 12px;border-radius:8px;background:var(--paper);font-size:15px}
+.vt{display:none;justify-content:flex-end;gap:0}
+.vt button{min-height:36px;padding:0 16px;border:1.5px solid var(--reg-bd);background:var(--paper);color:var(--ink);font-weight:900;font-size:14px}
+.vt button:first-child{border-radius:999px 0 0 999px}.vt button:last-child{border-radius:0 999px 999px 0;border-left:0}
+.vt button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
 
 /* today strip + filter */
 .ontoday{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px}
@@ -249,20 +253,35 @@ body.open #scrim{display:block;position:fixed;inset:0;background:rgb(24 26 25/.4
 @media(max-width:640px){
 h1{font-size:38px}
 .nav{width:100%}.nav button{flex:1;padding:0 8px}
-.dow{display:none}
-.grid{grid-template-columns:minmax(0,1fr)}
-.day{min-height:0;border-right:0;grid-template-columns:54px minmax(0,1fr);row-gap:0;padding:8px 10px 8px 8px}
-.day.oth{display:none}
-.day>.dh{grid-column:1;grid-row:span 2;flex-direction:column;align-items:center;gap:2px;align-self:start}
-.day>.hol,.day>.bd{grid-column:2}
-.day>.hol{padding:4px 22px 4px 0}
-.day>.bd{padding-top:2px}
-.wd{display:block}
-.dn{font-size:26px;min-width:38px;height:38px}
-.c b{font-size:18px}.c{font-size:15px}.c .n{font-size:14px}
-.bd{flex-direction:row;flex-wrap:wrap;gap:5px}
-.bd .c{flex:0 1 auto}
-.dnote{flex-basis:100%}
+.vt{display:flex}
+/* list layout (optional) */
+.list .dow{display:none}
+.list .grid{grid-template-columns:minmax(0,1fr)}
+.list .day{min-height:0;border-right:0;grid-template-columns:54px minmax(0,1fr);row-gap:0;padding:8px 10px 8px 8px}
+.list .day.oth{display:none}
+.list .day>.dh{grid-column:1;grid-row:span 2;flex-direction:column;align-items:center;gap:2px;align-self:start}
+.list .day>.hol,.list .day>.bd{grid-column:2}
+.list .day>.hol{padding:4px 22px 4px 0}
+.list .day>.bd{padding-top:2px}
+.list .wd{display:block}
+.list .dn{font-size:26px;min-width:38px;height:38px}
+.list .c b{font-size:18px}.list .c{font-size:15px}.list .c .n{font-size:14px}
+.list .bd{flex-direction:row;flex-wrap:wrap;gap:5px}
+.list .bd .c{flex:0 1 auto}
+.list .dnote{flex-basis:100%}
+/* month layout (default): names only, tap a day for times */
+.month .dow span{padding:5px 0;text-align:center;font-size:12px}
+.month .day{min-height:74px;padding:3px 2px 4px;grid-template-columns:minmax(0,1fr);gap:2px}
+.month .dh{justify-content:center}
+.month .dn{font-size:16px;min-width:24px;height:24px}
+.month .hol,.month .dnote,.month .c .t,.month .c .n{display:none}
+.month .tod::after{right:2px;width:7px;height:15px}
+.month .bd{gap:2px}
+.month .c{font-size:0;line-height:0;padding:2px 2px 3px;border-radius:4px;text-align:center}
+.month .c b{display:block;font-size:11px;line-height:1.15;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.month .stamp{align-self:center;margin:2px 0;padding:2px 3px;border-width:1.5px;font-size:9px;letter-spacing:.04em}
+.month .day.gap .bd::before{content:"Open";padding:2px;font-size:10px;text-align:center}
+.month .c.clash{outline-width:2px}
 .panel{width:100%}
 .big{font-size:64px}
 }
@@ -288,6 +307,7 @@ h1{font-size:38px}
    <span class="k reg">Regular shift</span><span class="k trn">Training</span><span class="k chg">Requested day change</span><span class="k off">Time off</span>
    <span class="sp"></span>
    <span id="sync" class="sync" role="status"></span>
+   <button type="button" id="pub" class="ghost" hidden>Update team link now</button>
    <button type="button" id="pv" class="ghost" hidden>Preview team view</button>
    <button type="button" id="inst" class="ghost" hidden>Install as app</button>
   </div>
@@ -296,13 +316,14 @@ h1{font-size:38px}
 
 <main class="wrap">
  <section class="left">
+  <p id="status" class="status" role="status" hidden></p>
   <div class="sheet ontoday" id="onToday"><div class="lab">On today<small id="tDate"></small></div><div id="tList" class="tlist"></div></div>
   <div class="flt" id="flt" role="group" aria-label="Show shifts for" hidden></div>
-  <div class="sheet cal">
+  <div class="vt" id="vt" role="group" aria-label="Calendar layout"><button type="button" data-v="month" aria-pressed="true">Month</button><button type="button" data-v="list" aria-pressed="false">List</button></div>
+  <div class="sheet cal month" id="calS">
    <div class="dow" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
    <div class="grid" id="grid"></div>
   </div>
-  <p id="status" class="status" role="status" hidden></p>
   <p id="hint" class="hint ed" hidden>Nothing scheduled this month yet. Click any day to add shifts.</p>
 
   <section id="to" class="sheet to ed" hidden aria-labelledby="toH">
@@ -396,6 +417,8 @@ h1{font-size:38px}
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <dialog id="dlg"><h3 id="dlgT"></h3><p id="dlgB"></p><textarea id="dlgTa" hidden readonly aria-label="Text to copy"></textarea><div class="btns"><button type="button" class="pri" id="dlgOk">OK</button><button type="button" class="btn" id="dlgNo">Cancel</button></div></dialog>
 
+<script type="application/json" id="snap">null</script>
+<script type="application/json" id="tpl">null</script>
 <script>
 {
 const E={};document.querySelectorAll('[id]').forEach(el=>E[el.id]=el);
@@ -464,6 +487,36 @@ function cleanReq(d){
  if(!d||!str(d.name,60)||!Array.isArray(d.days))return null;
  const days=d.days.filter(s=>s&&isK(s.from)).map(s=>{const all=!(s.all===false&&isT(s.start)&&isT(s.end)&&s.end>s.start);return{from:s.from,to:isK(s.to)&&s.to>s.from?s.to:'',all,start:all?'':s.start,end:all?'':s.end}});
  return days.length?{name:str(d.name,60),days,created:str(d.created,40)}:null}
+/* team copy: the page carries a copy of the schedule, so people who are not signed in to Claude can see it */
+const mark=id=>'<script type="application/json" id="'+id+'">null</'+'script>';
+const block=(id,v)=>'<script type="application/json" id="'+id+'">'+JSON.stringify(v).replace(/</g,'\\u003c')+'</'+'script>';
+let TPL=null,SNAP=null,SIG='',pubBusy=false,acted=false,lastAct=0;
+try{const t=JSON.parse($('tpl').textContent);if(typeof t==='string'&&t.includes(mark('snap'))&&t.includes(mark('tpl')))TPL=t}catch{}
+try{const v=JSON.parse($('snap').textContent);if(v&&typeof v==='object'&&!Array.isArray(v))SNAP=v}catch{}
+function pack(){
+ const days={},reqs={};
+ for(const k of Object.keys(S.days).sort()){const d=S.days[k];days[k]={shifts:d.shifts.map(x=>({name:x.name,type:x.type,start:x.start,end:x.end,note:x.note})),closed:d.closed,note:d.note}}
+ for(const id of Object.keys(S.reqs).sort()){const r=S.reqs[id];reqs[id]={name:r.name,days:r.days}}
+ return{staff:S.staff,days,reqs}}
+const sigOf=()=>JSON.stringify(pack());
+function loadSnap(){
+ if(!SNAP)return;
+ const n=Array.isArray(SNAP.staff)?SNAP.staff:[];S.staff=[...new Set(n.map(x=>str(x,40)).filter(Boolean))];
+ const days={},reqs={},sd=SNAP.days&&typeof SNAP.days==='object'?SNAP.days:{},sr=SNAP.reqs&&typeof SNAP.reqs==='object'?SNAP.reqs:{};
+ for(const k of Object.keys(sd))if(isK(k)){const c=cleanDay(sd[k]);if(c)days[k]=c}
+ for(const id of Object.keys(sr)){const c=cleanReq(sr[id]),i=str(id,40);if(c&&i)reqs[i]=c}
+ S.days=days;S.reqs=reqs;SIG=sigOf()}
+const snapAt=()=>{const d=new Date(SNAP?.at);return isNaN(d)?'':fmtD(d)+', '+ft(pad(d.getHours())+':'+pad(d.getMinutes()))};
+const stale=()=>!!TPL&&S.ready&&sigOf()!==SIG;
+function busyForm(){const a=document.activeElement;return dlg.open||!!S.editShift||!!B.edit||!!A.name||nK!==null||pend>0||!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+async function publishTeam(why){
+ if(pubBusy||!ed()||!TPL||!stale())return;
+ pubBusy=true;sync();
+ const snap={at:new Date().toISOString(),...pack()};
+ const html=TPL.replace(mark('snap'),()=>block('snap',snap)).replace(mark('tpl'),()=>block('tpl',TPL));
+ try{const a=await window.claude?.use?.('artifact');if(!a)throw{code:'unavailable'};await a.publish(html);SIG=sigOf()}
+ catch(e){if(why==='button'&&e?.code!=='conflict')toast("Couldn't update the team link. Try again in a moment.")}
+ finally{pubBusy=false;sync()}}
 const blank=()=>({shifts:[],closed:false,note:''});
 const norm=d=>d.shifts.length||d.closed||d.note?{shifts:d.shifts,closed:!!d.closed,note:d.note||''}:null;
 
@@ -547,8 +600,11 @@ function fillSel(sel){
  sel.value=cur;if(sel.value===cur)delete sel.dataset.want}
 
 function sync(){
- const el=$('sync');if(!S.owner){el.textContent='';return}
- el.textContent=pend?'Saving…':S.ready?'All changes saved':'';}
+ const el=$('sync'),pb=$('pub');
+ if(!S.owner){el.textContent=SNAP&&!S.got.days&&snapAt()?'Updated '+snapAt():'';pb.hidden=true;return}
+ const st=stale();
+ el.textContent=pend?'Saving…':!S.ready?'':pubBusy?'Updating the team link…':!TPL?'All changes saved':st?'Saved · team link '+(acted?'updates when you pause':'not updated yet'):'All changes saved · team link up to date';
+ pb.hidden=!(ed()&&st&&!pubBusy&&!pend)}
 function renderAll(){buildOff();renderToday();renderFilter();renderCal();renderPanel();if(S.owner){renderReqs();renderStaff();renderAv()}sync()}
 
 function applyRole(){
@@ -934,29 +990,43 @@ function subNotes(){
  DB.collection('tonotes').onSnapshot(s=>{const o={};for(const d of s.docs){const n=str(d.data()?.note,300);if(n)o[d.id]=n}S.notes=o;if(!s.metadata.fromCache){S.got.notes=true;checkReady()}renderAll()},()=>{S.got.notes=true;checkReady()})}
 function setOwner(o){
  S.owner=o;
- if(!o){EDS.forEach(x=>x.remove());$('pv').remove()}
+ if(o&&wantY!=null){const y=wantY;wantY=null;requestAnimationFrame(()=>scrollTo(0,y))}
+ if(!o){EDS.forEach(x=>x.remove());$('pv').remove();$('pub').remove()}
  else{resetBuilder();subNotes()}
  applyRole();checkReady()}
 function sub(){
  const got=(w,s)=>{if(!s.metadata.fromCache&&!S.got[w]){S.got[w]=true;checkReady()}};
  const bad=()=>{clearTimeout(loadT);setStatus("Part of the saved schedule couldn't load right now.")};
- DB.doc('fd/staff').onSnapshot(s=>{const n=s.exists?s.data()?.names:null;S.staff=Array.isArray(n)?[...new Set(n.map(x=>str(x,40)).filter(Boolean))]:[];got('staff',s);renderAll()},bad);
- DB.collection('days').onSnapshot(s=>{const o={};for(const d of s.docs){if(!isK(d.id))continue;const c=cleanDay(d.data());if(c)o[d.id]=c}S.days=o;got('days',s);renderAll()},bad);
- DB.collection('timeoff').onSnapshot(s=>{const o={};for(const d of s.docs){const c=cleanReq(d.data());if(c)o[d.id]=c}S.reqs=o;got('reqs',s);renderAll()},bad);
+ DB.doc('fd/staff').onSnapshot(s=>{if(SNAP&&s.metadata.fromCache&&!s.exists)return;const n=s.exists?s.data()?.names:null;S.staff=Array.isArray(n)?[...new Set(n.map(x=>str(x,40)).filter(Boolean))]:[];got('staff',s);renderAll()},bad);
+ DB.collection('days').onSnapshot(s=>{if(SNAP&&s.metadata.fromCache&&!s.docs.length)return;const o={};for(const d of s.docs){if(!isK(d.id))continue;const c=cleanDay(d.data());if(c)o[d.id]=c}S.days=o;got('days',s);renderAll()},bad);
+ DB.collection('timeoff').onSnapshot(s=>{if(SNAP&&s.metadata.fromCache&&!s.docs.length)return;const o={};for(const d of s.docs){const c=cleanReq(d.data());if(c)o[d.id]=c}S.reqs=o;got('reqs',s);renderAll()},bad);
  subNotes()}
 function boot(){
- renderAll();
+ loadSnap();renderAll();
  const C=window.claude;
- if(!C?.use){setStatus('Open this page in Claude to see the saved schedule.');return}
- setStatus('Loading the schedule…');
- loadT=setTimeout(()=>{if(!S.ready)setStatus("Can't reach the saved schedule yet. It will appear as soon as the connection is back.")},10000);
+ if(!C?.use){if(!SNAP)setStatus('Open this page in Claude to see the saved schedule.');return}
+ if(!SNAP)setStatus('Loading the schedule…');
+ loadT=setTimeout(()=>{if(!S.ready&&!SNAP)setStatus("Can't reach the saved schedule yet. It will appear as soon as the connection is back.")},10000);
  C.use('user').then(async u=>{let o=false;try{o=(await u?.isOwner())===true}catch{}setOwner(o)},()=>setOwner(false));
- C.use('db').then(db=>{if(!db){clearTimeout(loadT);setStatus('Sign in to Claude to see the saved schedule.');return}DB=db;sub()},()=>{clearTimeout(loadT);setStatus("The saved schedule isn't available here.")});
+ C.use('db').then(db=>{if(!db){clearTimeout(loadT);setStatus(SNAP?'':'Sign in to Claude to see the saved schedule.');return}DB=db;sub()},()=>{clearTimeout(loadT);setStatus(SNAP?'':"The saved schedule isn't available here.")});
  setupDesktop(C)}
 
+['pointerdown','keydown','input','wheel','touchstart'].forEach(t=>addEventListener(t,e=>{if(e.isTrusted&&S.owner){lastAct=Date.now();if(!acted){acted=true;sync()}}},{capture:true,passive:true}));
+setInterval(()=>{if(acted&&Date.now()-lastAct>45000&&!busyForm())publishTeam('pause')},5000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&acted&&!busyForm())publishTeam('leave')});
+$('pub').onclick=()=>publishTeam('button');
+
+/* phone layout: month grid or list */
+function setView(v,save){const c=$('calS');c.classList.toggle('month',v!=='list');c.classList.toggle('list',v==='list');$('vt').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='list')===(v==='list'))));if(save)try{localStorage.setItem('fd-view',v)}catch{}}
+$('vt').onclick=e=>{const b=e.target.closest('button[data-v]');if(b)setView(b.dataset.v,true)};
+try{setView(localStorage.getItem('fd-view')==='list'?'list':'month')}catch{setView('month')}
+
 /* keep drafts across a page update */
+let wantY=null;
 function start(data){
  data=data||{};
+ if(data.pv===true)S.preview=true;
+ if(Number.isFinite(data.sy)&&data.sy>0)wantY=data.sy;
  if(isK(data.sel)){S.sel=data.sel}
  if(Number.isInteger(data.y)&&Number.isInteger(data.m)){S.y=data.y;S.m=data.m}
  const f=data.f||{};
@@ -964,9 +1034,11 @@ function start(data){
  if(f.sn)sfName.dataset.want=f.sn;if(TYPES[f.st])setType(f.st);if(isT(f.ss))$('sfStart').value=f.ss;if(isT(f.se))$('sfEnd').value=f.se;if(typeof f.no==='string')$('sfNote').value=f.no;
  if(!f.ss){const[s,e]=defTimes();$('sfStart').value=s;$('sfEnd').value=e}
  boot();
+ if(data.open===true)openDrawer();
+ if(wantY!=null)requestAnimationFrame(()=>scrollTo(0,wantY));
  if(Array.isArray(f.rows)&&f.rows.length){B.rows=f.rows.filter(r=>r&&typeof r==='object').map(r=>({from:isK(r.from)?r.from:'',to:isK(r.to)?r.to:'',all:r.all!==false,start:isT(r.start)?r.start:'',end:isT(r.end)?r.end:''}));B.edit=typeof f.be==='string'?f.be:null;if(f.bn)bfName.dataset.want=f.bn;if(typeof f.bno==='string')$('bfNote').value=f.bno;renderRows()}}
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({sel:S.sel,y:S.y,m:S.m,f:{qa:qaIn.value,sn:sfName.value,st:sfType(),ss:$('sfStart').value,se:$('sfEnd').value,no:$('sfNote').value,rows:B.rows,be:B.edit,bn:bfName.value,bno:$('bfNote').value}}));
+hot?.snapshot?.(()=>({sel:S.sel,y:S.y,m:S.m,pv:S.preview,open:document.body.classList.contains('open'),sy:scrollY,f:{qa:qaIn.value,sn:sfName.value,st:sfType(),ss:$('sfStart').value,se:$('sfEnd').value,no:$('sfNote').value,rows:B.rows,be:B.edit,bn:bfName.value,bno:$('bfNote').value}}));
 if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 }
 </script>
