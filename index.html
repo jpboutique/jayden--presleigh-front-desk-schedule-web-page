@@ -235,7 +235,7 @@ button{cursor:pointer}
 dialog{border:0;border-radius:12px;padding:18px;max-width:min(520px,calc(100% - 32px));width:100%;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px -20px rgb(0 0 0/.6)}
 dialog::backdrop{background:rgb(24 26 25/.45)}
 dialog h3{margin:0 0 8px;font:600 28px/1.1 var(--serif)}
-dialog p{margin:0 0 14px}
+dialog p{margin:0 0 14px;white-space:pre-line}
 dialog textarea{min-height:240px;font-size:15px;margin-bottom:12px}
 #scrim{display:none}
 
@@ -651,7 +651,7 @@ function toast(msg,undo){
  T.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>T.classList.remove('on'),undo?7000:3500)}
 function modal(t,b,ok,cancel,text){
  return new Promise(res=>{
-  $('dlgT').textContent=t;$('dlgB').textContent=b;$('dlgOk').textContent=ok;$('dlgNo').hidden=!cancel;
+  $('dlgT').textContent=t;$('dlgB').textContent=b;$('dlgOk').textContent=ok;$('dlgNo').hidden=!cancel;$('dlgNo').textContent=typeof cancel==='string'?cancel:'Cancel';
   const ta=$('dlgTa');ta.hidden=text==null;ta.value=text||'';
   const done=v=>{try{dlg.close()}catch{dlg.removeAttribute('open')}res(v)};
   $('dlgOk').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false);dlg.oncancel=e=>{e.preventDefault();done(false)};
@@ -897,11 +897,15 @@ $('avList').addEventListener('click',e=>{
  $('avfH').textContent=`${n}'s usual week`;$('avNote').value=a?.note||'';renderAvRows();$('avf').hidden=false;
  $('avf').scrollIntoView({block:'nearest',behavior:'smooth'})});
 $('avCancel').onclick=()=>{A.name=null;$('avf').hidden=true};
-$('avf').addEventListener('submit',e=>{
+$('avf').addEventListener('submit',async e=>{
  e.preventDefault();if(!A.name||!canWrite())return;
  for(const[i,r]of A.rows.entries())if(hasHrs(r)&&!(isT(r.start)&&isT(r.end)&&r.end>r.start)){toast(`Check the hours for ${WD[i]}.`);return}
- const n=A.name,old=S.avail[n],d=A.rows.map(r=>hasHrs(r)?{s:r.s,start:r.start,end:r.end}:{s:r.s});
- const np={d,note:$('avNote').value.trim().slice(0,200)},people=clone(S.avail),tk=todayK(),chg={};buildOff();
+ const n=A.name,d=A.rows.map(r=>hasHrs(r)?{s:r.s,start:r.start,end:r.end}:{s:r.s}),note=$('avNote').value.trim().slice(0,200);
+ // days you scheduled by hand only change if you say so
+ buildOff();let ask=handPlan(n,S.avail[n],d,todayK());
+ const hand=ask.lines.length?await modal(`Update the days you scheduled by hand?`,`Set hours only change shifts the page filled in itself. These were entered by hand:\n\n${ask.lines.join('\n')}`,'Update them','Leave them as they are'):false;
+ if(A.name!==n||!canWrite())return;
+ const old=S.avail[n],np={d,note},people=clone(S.avail),tk=todayK(),chg={};buildOff();
  let added=0,removed=0;
  // auto-filled shifts already on the calendar: move them to the new hours, or take them out
  for(const k of Object.keys(S.days)){if(k<tk)continue;const s=S.days[k].shifts.find(t=>t.auto&&t.name===n);if(!s)continue;
@@ -909,12 +913,39 @@ $('avf').addEventListener('submit',e=>{
   if(x.s==='hrs'&&!dd.closed&&!offHits(n,k,x)){if(s.start!==x.start||s.end!==x.end){dd.shifts=dd.shifts.map(t=>t.id===s.id?{...t,start:x.start,end:x.end}:t).sort(byStart);chg[k]=dd}}
   else{dd.shifts=dd.shifts.filter(t=>t.id!==s.id);chg[k]=dd;removed++}}
  // weekdays with new or changed set hours get filled in
- const wds=new Set();d.forEach((x,w)=>{const o=old?.d[w];if(x.s==='hrs'&&(!old?.thru||!(o?.s==='hrs'&&o.start===x.start&&o.end===x.end)))wds.add(w)});
- const h=horizon(),to=old?.thru&&old.thru>h?old.thru:h;
+ const wds=newWds(old,d),h=horizon(),to=old?.thru&&old.thru>h?old.thru:h;
+ const hc={move:0,drop:0,add:0};
+ if(hand)for(const it of handPlan(n,old,d,tk).items){const dd=dayOf(it.k,chg),x=d[pk(it.k).getDay()];
+  if(it.act==='move')dd.shifts=dd.shifts.map(t=>t.id===it.id?{...t,start:x.start,end:x.end}:t).sort(byStart);
+  else if(it.act==='drop')dd.shifts=dd.shifts.filter(t=>t.id!==it.id);
+  else dd.shifts=[...dd.shifts,autoShift(n,x)].sort(byStart);
+  chg[it.k]=dd;hc[it.act]++}
  if(d.some(x=>x.s==='hrs')){np.thru=to;if(wds.size&&S.staff.includes(n))added=fillPerson(n,np,tk,to,chg,wds)}
- people[n]=np;
- const bits=[added&&`${added} shift${added===1?'':'s'} filled in`,removed&&`${removed} auto-filled shift${removed===1?'':'s'} taken off`].filter(Boolean);
+ people[n]=np;added+=hc.add;removed+=hc.drop;
+ const pl=(c,w)=>c+' '+w+(c===1?'':'s');
+ const bits=[hc.move&&pl(hc.move,'shift')+' moved to the new hours',added&&pl(added,'shift')+' filled in',removed&&pl(removed,'shift')+' taken off'].filter(Boolean);
  if(commit(`Saved ${n}'s availability${bits.length?' · '+bits.join(' · '):''}`,[['fd/avail',{people}],...dayOps(chg)])){A.name=null;$('avf').hidden=true}});
+
+/* availability changes and days scheduled by hand */
+// weekdays whose set hours are new or changed
+function newWds(old,d){const w=new Set();d.forEach((x,i)=>{const o=old?.d[i];if(x.s==='hrs'&&(!old?.thru||!(o?.s==='hrs'&&o.start===x.start&&o.end===x.end)))w.add(i)});return w}
+const wdList=ws=>{const a=ws.map(w=>WD[w]+'s');return a.length<2?a[0]:a.slice(0,-1).join(', ')+' and '+a[a.length-1]};
+// what a change of n's availability would do to days scheduled by hand:
+// shifts at the old set hours move to the new hours (or come off on a day n is now unavailable),
+// and days without n get n added when that weekday has new set hours
+function handPlan(n,old,d,tk){
+ const items=[],g={},put=(t,w)=>{(g[t]=g[t]||{ws:new Set(),c:0}).ws.add(w);g[t].c++};
+ for(const k of Object.keys(S.days).sort()){if(k<tk)continue;const w=pk(k).getDay(),o=old?.d[w],x=d[w],dd=S.days[k];
+  if(o?.s!=='hrs'||dd.closed||!(x.s==='hrs'||x.s==='no')||(x.s==='hrs'&&x.start===o.start&&x.end===o.end))continue;
+  for(const t of dd.shifts)if(!t.auto&&t.name===n&&t.start===o.start&&t.end===o.end){
+   const act=x.s==='hrs'?'move':'drop';items.push({k,id:t.id,act});
+   put(act==='move'?`change # from ${range(o.start,o.end)} to ${range(x.start,x.end)}`:`take ${n} off # (now unavailable)`,w)}}
+ const wds=newWds(old,d),h=horizon(),to=old?.thru&&old.thru>h?old.thru:h;
+ if(S.staff.includes(n)&&wds.size)for(let k=tk,i=0;k<=to&&i++<800;k=addD(k,1)){const w=pk(k).getDay(),x=d[w],dd=S.days[k];
+  if(!wds.has(w)||!dd||dd.closed||!byHand(dd)||dd.shifts.some(t=>t.name===n)||offHits(n,k,x))continue;
+  items.push({k,act:'add'});put(`add ${n} ${range(x.start,x.end)} on #`,w)}
+ const lines=Object.entries(g).map(([t,v])=>{const ws=[...v.ws].sort((a,b)=>a-b),one=t.startsWith('change')||t.startsWith('take')?(v.c===1?'1 shift':v.c+' shifts'):(v.c===1?'1 day':v.c+' days');return'• '+wdList(ws)+': '+t.replace('#',one)});
+ return{items,lines}}
 
 /* auto-fill from set hours */
 function clone(o){return JSON.parse(JSON.stringify(o))}
