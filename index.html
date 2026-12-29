@@ -153,6 +153,7 @@ h1{margin:2px 0 0;font:600 clamp(38px,5vw,52px)/1.05 var(--serif);color:#FAF8F5}
 .pclosed .stamp{font-size:18px;padding:5px 12px}
 .panel h3{margin:14px 0 6px;font:600 24px/1.1 var(--serif)}
 .plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.paste{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.paste .pri{flex:1 1 auto;text-align:left}
 .pi{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 10px;border-radius:8px}
 .pi .pt{flex:1}
 .pi b{font-size:18px}
@@ -375,6 +376,7 @@ h1{font-size:38px}
    <div class="acts ed" hidden><button type="button" class="btn" id="closeBtn" aria-pressed="false">Mark closed</button></div>
 
    <h3>On the desk</h3>
+   <div id="paste" class="paste ed" hidden><button type="button" class="pri" id="pasteBtn"></button><button type="button" class="btn" id="clipX">Clear</button></div>
    <ul id="pShifts" class="plist"></ul>
 
    <form id="sf" class="card ed" hidden autocomplete="off">
@@ -465,7 +467,7 @@ const holName=k=>{const y=+k.slice(0,4);return[...(hols(y)[k]||[]),...(hols(y+1)
 
 /* state */
 const now=new Date();
-const S={y:now.getFullYear(),m:now.getMonth(),sel:todayK(),owner:false,preview:false,staff:[],days:{},reqs:{},notes:{},avail:{},got:{staff:false,days:false,reqs:false,notes:false,avail:false},ready:false,editShift:null,staffSig:null};
+const S={y:now.getFullYear(),m:now.getMonth(),sel:todayK(),owner:false,preview:false,staff:[],days:{},reqs:{},notes:{},avail:{},got:{staff:false,days:false,reqs:false,notes:false,avail:false},ready:false,editShift:null,staffSig:null,clip:null};
 const B={rows:[],edit:null};
 const A={name:null,rows:[]};
 try{S.who=localStorage.getItem('fd-who')||''}catch{S.who=''}
@@ -573,7 +575,8 @@ function renderPanel(){
  $('pDay').textContent=d.getDate();$('pWd').textContent=WD[d.getDay()];$('pMo').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();
  const hol=holName(k);$('pHol').textContent=hol;$('pHol').hidden=!hol;
  $('pClosed').hidden=!dd?.closed;
- $('pShifts').innerHTML=sh.length?sh.map(s=>{const off=e&&isOff(k,s.name),ow=e&&outside(s.name,k,s.start,s.end);return`<li class="pi c ${s.type}${off||ow?' clash':''}" data-id="${esc(s.id)}"><div class="pt"><b>${esc(s.name)}</b> <span class="t">${range(s.start,s.end)}</span>${TAG[s.type]?`<span class="tg">${TAG[s.type]}</span>`:''}${e&&s.auto?'<span class="tg auto">From set hours</span>':''}${off?'<span class="tg">Has time off this day</span>':''}${ow?'<span class="tg">Outside availability</span>':''}${s.note?`<span class="n">${esc(s.note)}</span>`:''}</div>${e?`<button type="button" class="ib" data-act="edit" aria-label="Edit ${esc(s.name)}'s shift">Edit</button><button type="button" class="ib" data-act="del" aria-label="Remove ${esc(s.name)}'s shift">×</button>`:''}</li>`}).join(''):`<li class="empty">${dd?.closed?'Closed. No shifts.':'No one scheduled yet.'}</li>`;
+ $('pShifts').innerHTML=sh.length?sh.map(s=>{const off=e&&isOff(k,s.name),ow=e&&outside(s.name,k,s.start,s.end);return`<li class="pi c ${s.type}${off||ow?' clash':''}" data-id="${esc(s.id)}"><div class="pt"><b>${esc(s.name)}</b> <span class="t">${range(s.start,s.end)}</span>${TAG[s.type]?`<span class="tg">${TAG[s.type]}</span>`:''}${e&&s.auto?'<span class="tg auto">From set hours</span>':''}${off?'<span class="tg">Has time off this day</span>':''}${ow?'<span class="tg">Outside availability</span>':''}${s.note?`<span class="n">${esc(s.note)}</span>`:''}</div>${e?`<button type="button" class="ib" data-act="copy" aria-label="Copy ${esc(s.name)}'s shift">Copy</button><button type="button" class="ib" data-act="edit" aria-label="Edit ${esc(s.name)}'s shift">Edit</button><button type="button" class="ib" data-act="del" aria-label="Remove ${esc(s.name)}'s shift">×</button>`:''}</li>`}).join(''):`<li class="empty">${dd?.closed?'Closed. No shifts.':'No one scheduled yet.'}</li>`;
+ const pb=$('paste');pb.hidden=!(e&&S.clip);if(S.clip)$('pasteBtn').textContent=`Paste ${S.clip.name} ${range(S.clip.start,S.clip.end)}${TAG[S.clip.type]?' ('+TAG[S.clip.type].toLowerCase()+')':''} here`;
  $('pOff').innerHTML=offs.length?offs.map(o=>{const note=e?S.notes[o.rid]:'';return`<li class="pi c off" data-rid="${esc(o.rid)}"><div class="pt"><b>${esc(o.name)}</b> OFF <span class="t">${o.all?'all day':range(o.start,o.end)}</span>${note?`<span class="n">${esc(note)}</span>`:''}</div>${e?`<button type="button" class="ib" data-act="req">Edit</button>`:''}</li>`}).join(''):'<li class="empty">No one is off.</li>';
  if(document.activeElement!==pNote)pNote.value=dd?.note||'';
  const ro=$('pNoteRO');ro.hidden=e;ro.textContent=dd?.note||'No note for this day.';ro.classList.toggle('none',!dd?.note);
@@ -684,6 +687,7 @@ $('flt').addEventListener('click',e=>{const b=e.target.closest('button[data-who]
 $('close').onclick=closeDrawer;$('scrim').onclick=closeDrawer;
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!dlg.open&&document.body.classList.contains('open'))closeDrawer();
+ if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='v'&&S.clip&&ed()&&!dlg.open&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){e.preventDefault();pasteShift(S.sel)}
  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&U.length&&ed()){e.preventDefault();doUndo()}});
 $('pv').onclick=()=>{S.preview=!S.preview;applyRole()};
 
@@ -728,7 +732,23 @@ $('pShifts').addEventListener('click',e=>{
  const b=e.target.closest('button[data-act]');if(!b)return;
  const id=b.closest('li').dataset.id,k=S.sel,cur=S.days[k],s=cur?.shifts.find(x=>x.id===id);if(!s)return;
  if(b.dataset.act==='edit')return startEdit(s);
+ if(b.dataset.act==='copy')return copyShift(s);
  if(commit(`Removed ${s.name}'s ${range(s.start,s.end)} shift`,[[`days/${k}`,norm({...cur,shifts:cur.shifts.filter(x=>x.id!==id)})]])&&S.editShift===id)endEdit()});
+/* copy a shift, paste it on other days */
+function copyShift(s){
+ S.clip={name:s.name,type:s.type,start:s.start,end:s.end,note:s.note};renderPanel();
+ toast(`Copied ${s.name} ${range(s.start,s.end)}. ${narrow()?'Tap':'Click'} another day, then Paste.`);
+ if(narrow())closeDrawer()}
+function pasteShift(k){
+ const c=S.clip;if(!c||!canWrite())return;
+ const cur=S.days[k]||blank(),when=fmtD(pk(k)),same=cur.shifts.find(s=>s.name===c.name&&s.start<c.end&&s.end>c.start);
+ if(cur.closed){toast(`${when} is marked closed. Reopen it first.`);return}
+ if(!S.staff.includes(c.name)){toast(`${c.name} isn't on the staff list anymore.`);return}
+ if(same){toast(`${c.name} already works ${range(same.start,same.end)} on ${when}.`);return}
+ const shifts=[...cur.shifts,{id:uid(),...c}].sort(byStart);
+ commit(`Pasted ${c.name} ${range(c.start,c.end)} on ${when}${isOff(k,c.name)?` · ${c.name} has time off that day`:outside(c.name,k,c.start,c.end)?` · outside ${c.name}'s usual availability`:''}`,[[`days/${k}`,norm({...cur,shifts})]])}
+$('pasteBtn').onclick=()=>pasteShift(S.sel);
+$('clipX').onclick=()=>{S.clip=null;renderPanel()};
 $('pOff').addEventListener('click',e=>{
  const b=e.target.closest('button[data-act=req]');if(!b)return;
  const rid=b.closest('li').dataset.rid;closeDrawer();loadReq(rid);highlight(rid)});
@@ -1057,6 +1077,7 @@ let wantY=null;
 function start(data){
  data=data||{};
  if(data.pv===true)S.preview=true;
+ const c=data.clip;if(c&&str(c.name,60)&&isT(c.start)&&isT(c.end)&&c.end>c.start)S.clip={name:str(c.name,60),type:TYPES[c.type]?c.type:'reg',start:c.start,end:c.end,note:str(c.note,200)};
  if(Number.isFinite(data.sy)&&data.sy>0)wantY=data.sy;
  if(isK(data.sel)){S.sel=data.sel}
  if(Number.isInteger(data.y)&&Number.isInteger(data.m)){S.y=data.y;S.m=data.m}
@@ -1069,7 +1090,7 @@ function start(data){
  if(wantY!=null)requestAnimationFrame(()=>scrollTo(0,wantY));
  if(Array.isArray(f.rows)&&f.rows.length){B.rows=f.rows.filter(r=>r&&typeof r==='object').map(r=>({from:isK(r.from)?r.from:'',to:isK(r.to)?r.to:'',all:r.all!==false,start:isT(r.start)?r.start:'',end:isT(r.end)?r.end:''}));B.edit=typeof f.be==='string'?f.be:null;if(f.bn)bfName.dataset.want=f.bn;if(typeof f.bno==='string')$('bfNote').value=f.bno;renderRows()}}
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({sel:S.sel,y:S.y,m:S.m,pv:S.preview,open:document.body.classList.contains('open'),sy:scrollY,f:{qa:qaIn.value,sn:sfName.value,st:sfType(),ss:$('sfStart').value,se:$('sfEnd').value,no:$('sfNote').value,rows:B.rows,be:B.edit,bn:bfName.value,bno:$('bfNote').value}}));
+hot?.snapshot?.(()=>({sel:S.sel,y:S.y,m:S.m,pv:S.preview,clip:S.clip,open:document.body.classList.contains('open'),sy:scrollY,f:{qa:qaIn.value,sn:sfName.value,st:sfType(),ss:$('sfStart').value,se:$('sfEnd').value,no:$('sfNote').value,rows:B.rows,be:B.edit,bn:bfName.value,bno:$('bfNote').value}}));
 if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 }
 </script>

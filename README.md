@@ -5,6 +5,7 @@ Front Desk Schedule: a monthly staff calendar page, hosted as a Claude artifact.
 - `index.html` is the whole page: calendar, day panel, time-off requests and staff availability.
 - Only the artifact's owner can edit. Everyone else gets a read-only view.
 - Schedule data is saved in the artifact's Claude storage, not in this repository.
+- Each shift on the day page has Copy; another day then shows a Paste button (Ctrl+V or Cmd+V on a computer).
 - On phones the calendar shows a month grid with names only; tap a day for times. A Month/List switch keeps the older list layout.
 
 ## Team link without signing in
